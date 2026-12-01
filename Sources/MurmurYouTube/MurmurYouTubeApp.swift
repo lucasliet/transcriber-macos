@@ -13,6 +13,7 @@ struct MurmurYouTubeApp: App {
         }
         .defaultSize(width: 860, height: 620)
         .windowResizability(.contentMinSize)
+        .defaultLaunchBehavior(Settings.shared.menuBarOnly ? .suppressed : .presented)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) {
@@ -51,10 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var stateObservation: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // A regular app now: dock icon, app menu, standard windows. The HUD is still a
-        // non-activating panel, so dictating into another app never steals its focus — that
-        // property belongs to the panel, not to the activation policy.
-        NSApp.setActivationPolicy(.regular)
+        Self.applyActivationPolicy(menuBarOnly: Settings.shared.menuBarOnly)
 
         hud = HUDPanel(controller: controller)
         notch = NotchPanel(controller: controller)
@@ -106,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         observeState()
+        observeMenuBarOnly()
 
         let binding = Settings.shared.hotkeyBinding.displayName
         Log.app.info("Murmur YouTube ready — hold \(binding, privacy: .public) to dictate")
@@ -138,10 +137,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         let isOpen = NSApp.windows.contains { $0.title == "Comparação de motores" && $0.isVisible }
         UserDefaults.standard.set(isOpen, forKey: "comparisonWindowOpen")
         controller.deactivate()
+    }
+
+    static func applyActivationPolicy(menuBarOnly: Bool) {
+        let policy: NSApplication.ActivationPolicy = menuBarOnly ? .accessory : .regular
+        if NSApp.activationPolicy() != policy {
+            NSApp.setActivationPolicy(policy)
+            if NSApp.windows.contains(where: { $0.isVisible && !($0 is NSPanel) }) {
+                NSApp.activate(ignoringOtherApps: true)
+            }
+        }
+    }
+
+    private func observeMenuBarOnly() {
+        withObservationTracking {
+            _ = Settings.shared.menuBarOnly
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                Self.applyActivationPolicy(menuBarOnly: Settings.shared.menuBarOnly)
+                self.observeMenuBarOnly()
+            }
+        }
     }
 
     /// Shows and hides the overlay in step with the controller's state.
@@ -281,7 +306,19 @@ private struct MenuContent: View {
 
         Toggle("Som", isOn: $settings.soundEnabled)
 
+        Toggle("Somente na barra de menus", isOn: $settings.menuBarOnly)
+
         Divider()
+
+        Button("Abrir janela principal") {
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+        }
+
+        SettingsLink {
+            Text("Ajustes…")
+        }
+        .keyboardShortcut(",")
 
         Button("Mostrar janela de comparação") {
             RunStore.shared.reload()

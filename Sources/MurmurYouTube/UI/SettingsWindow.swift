@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Settings — binding, recording mode, engine, overlay and cleanup. Opens on ⌘, via the
@@ -17,11 +18,15 @@ struct SettingsWindow: View {
                     enginePanel
                     overlayPanel
                     cleanupPanel
+                    menuBarPanel
                 }
                 .padding(DS.Space.panel)
             }
         }
         .frame(width: 560, height: 720)
+        .onAppear {
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 
     // MARK: - Hotkey
@@ -113,6 +118,18 @@ struct SettingsWindow: View {
             .toggleStyle(.switch)
             note("Remove hesitações, corrige espaçamento e pontuação. As correções do "
                 + "dicionário são aplicadas de qualquer forma.")
+        }
+    }
+
+    // MARK: - Menu bar
+
+    private var menuBarPanel: some View {
+        panel(label: "Barra de menus") {
+            Toggle(isOn: $settings.menuBarOnly) {
+                Silkscreen(text: "Somente na barra de menus")
+            }
+            .toggleStyle(.switch)
+            note("Oculta o ícone da Dock e mantém o app rodando apenas na barra de menus superior.")
         }
     }
 

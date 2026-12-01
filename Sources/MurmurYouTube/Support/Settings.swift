@@ -118,6 +118,11 @@ final class Settings {
         didSet { defaults.set(soundEnabled, forKey: Keys.soundEnabled) }
     }
 
+    /// Hide the Dock icon and keep the app running only in the top menu bar.
+    var menuBarOnly: Bool {
+        didSet { defaults.set(menuBarOnly, forKey: Keys.menuBarOnly) }
+    }
+
     private let defaults = UserDefaults.standard
 
     private enum Keys {
@@ -127,6 +132,7 @@ final class Settings {
         static let hudStyle = "hudStyle"
         static let cleanupEnabled = "cleanupEnabled"
         static let soundEnabled = "soundEnabled"
+        static let menuBarOnly = "menuBarOnly"
         static let engine = "engine"
         static let smartCleanup = "smartCleanup"
         static let compareMode = "compareMode"
@@ -147,5 +153,6 @@ final class Settings {
         smartCleanup = defaults.object(forKey: Keys.smartCleanup) as? Bool ?? false
         compareMode = defaults.object(forKey: Keys.compareMode) as? Bool ?? false
         soundEnabled = defaults.object(forKey: Keys.soundEnabled) as? Bool ?? true
+        menuBarOnly = defaults.object(forKey: Keys.menuBarOnly) as? Bool ?? false
     }
 }
